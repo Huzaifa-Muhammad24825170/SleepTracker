@@ -1,11 +1,11 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, Switch, View } from "react-native";
 import * as Haptics from "expo-haptics";
-import Colors from "@/constants/colors";
 import { getSleepAidState, patchSleepAidState } from "@/lib/sleep-aid-storage";
 import { SleepAidCard } from "@/components/sleep-aid/SleepAidCard";
 import { SleepAidScaffold } from "@/components/sleep-aid/SleepAidScaffold";
 import { SleepAidBody, SleepAidHeading, SleepAidSubheading } from "@/components/sleep-aid/SleepAidText";
+import { useAppTheme } from "@/lib/theme-context";
 
 const GUIDE_LINES = [
   "Find a comfortable position and gently close your eyes.",
@@ -20,6 +20,7 @@ const GUIDE_LINES = [
 const STEP_DELAY_OPTIONS: (20 | 30 | 45)[] = [20, 30, 45];
 
 export default function RelaxationScreen() {
+  const { theme } = useAppTheme();
   const [autoAdvance, setAutoAdvance] = useState(true);
   const [stepDelaySeconds, setStepDelaySeconds] = useState<20 | 30 | 45>(30);
   const [sessionActive, setSessionActive] = useState(false);
@@ -137,8 +138,8 @@ export default function RelaxationScreen() {
           <SleepAidSubheading>Auto-advance steps</SleepAidSubheading>
           <Switch
             value={autoAdvance}
-            thumbColor={autoAdvance ? Colors.dark.primary : "#FFFFFF"}
-            trackColor={{ false: Colors.dark.border, true: "rgba(123,140,222,0.45)" }}
+            thumbColor={autoAdvance ? theme.primary : "#FFFFFF"}
+            trackColor={{ false: theme.border, true: theme.primary + "73" }}
             onValueChange={async (value) => {
               setAutoAdvance(value);
               await patchSleepAidState({ relaxationAutoAdvance: value });
@@ -155,9 +156,9 @@ export default function RelaxationScreen() {
                 setStepSecondsLeft(seconds);
                 await patchSleepAidState({ relaxationStepDelaySeconds: seconds });
               }}
-              style={[styles.delayPill, { backgroundColor: stepDelaySeconds === seconds ? Colors.dark.primary : Colors.dark.surface }]}
+              style={[styles.delayPill, { backgroundColor: stepDelaySeconds === seconds ? theme.primary : theme.surface }]}
             >
-              <SleepAidBody style={[styles.delayText, { color: stepDelaySeconds === seconds ? "#FFFFFF" : Colors.dark.textSecondary }]}>
+              <SleepAidBody style={[styles.delayText, { color: stepDelaySeconds === seconds ? "#FFFFFF" : theme.textSecondary }]}>
                 {seconds}s
               </SleepAidBody>
             </Pressable>
@@ -169,37 +170,37 @@ export default function RelaxationScreen() {
         <SleepAidSubheading style={styles.sessionTitle}>{title}</SleepAidSubheading>
 
         {completed ? (
-          <SleepAidBody style={styles.completedCopy}>
+          <SleepAidBody style={[styles.completedCopy, { color: theme.success }]}>
             You completed the full scan. Keep your breath soft and let your body settle into sleep.
           </SleepAidBody>
         ) : (
-          <SleepAidBody style={styles.activeCopy}>
+          <SleepAidBody style={[styles.activeCopy, { color: theme.text }]}>
             {GUIDE_LINES[currentStep]}
           </SleepAidBody>
         )}
 
         {sessionActive && autoAdvance ? (
-          <SleepAidBody style={styles.counterText}>Next step in {stepSecondsLeft}s</SleepAidBody>
+          <SleepAidBody style={[styles.counterText, { color: theme.primaryLight }]}>Next step in {stepSecondsLeft}s</SleepAidBody>
         ) : null}
 
         <View style={styles.controls}>
           {!sessionActive ? (
-            <Pressable onPress={startSession} style={[styles.mainBtn, { backgroundColor: Colors.dark.primary }]}>
+            <Pressable onPress={startSession} style={[styles.mainBtn, { backgroundColor: theme.primary }]}>
               <SleepAidSubheading style={styles.mainBtnText}>Start Session</SleepAidSubheading>
             </Pressable>
           ) : (
             <>
-              <Pressable onPress={pauseSession} style={[styles.halfBtn, { backgroundColor: Colors.dark.surfaceElevated }]}>
-                <SleepAidSubheading style={styles.secondaryText}>{sessionPaused ? "Resume" : "Pause"}</SleepAidSubheading>
+              <Pressable onPress={pauseSession} style={[styles.halfBtn, { backgroundColor: theme.surfaceElevated }]}>
+                <SleepAidSubheading style={[styles.secondaryText, { color: theme.text }]}>{sessionPaused ? "Resume" : "Pause"}</SleepAidSubheading>
               </Pressable>
               <Pressable
                 onPress={goNext}
-                style={[styles.halfBtn, { backgroundColor: Colors.dark.primary }]}
+                style={[styles.halfBtn, { backgroundColor: theme.primary }]}
               >
                 <SleepAidSubheading style={styles.mainBtnText}>{canGoNext ? "Next" : "Finish"}</SleepAidSubheading>
               </Pressable>
-              <Pressable onPress={endSession} style={[styles.ghostBtn, { borderColor: Colors.dark.border }]}> 
-                <SleepAidBody style={styles.ghostBtnText}>End Session</SleepAidBody>
+              <Pressable onPress={endSession} style={[styles.ghostBtn, { borderColor: theme.border }]}> 
+                <SleepAidBody style={[styles.ghostBtnText, { color: theme.textSecondary }]}>End Session</SleepAidBody>
               </Pressable>
             </>
           )}
@@ -216,12 +217,12 @@ export default function RelaxationScreen() {
               style={[
                 styles.stepLine,
                 {
-                  backgroundColor: highlighted ? "rgba(123,140,222,0.18)" : "transparent",
-                  borderColor: highlighted ? Colors.dark.primary : "transparent",
+                  backgroundColor: highlighted ? theme.primary + "2E" : "transparent",
+                  borderColor: highlighted ? theme.primary : "transparent",
                 },
               ]}
             >
-              <SleepAidBody style={{ color: highlighted ? Colors.dark.text : Colors.dark.textSecondary }}>
+              <SleepAidBody style={{ color: highlighted ? theme.text : theme.textSecondary }}>
                 {idx + 1}. {line}
               </SleepAidBody>
             </View>
@@ -258,16 +259,13 @@ const styles = StyleSheet.create({
     fontSize: 18,
   },
   completedCopy: {
-    color: Colors.dark.success,
     fontFamily: "Nunito_600SemiBold",
   },
   activeCopy: {
-    color: Colors.dark.text,
     fontFamily: "Nunito_600SemiBold",
     lineHeight: 24,
   },
   counterText: {
-    color: Colors.dark.primaryLight,
     fontFamily: "Nunito_700Bold",
     fontSize: 13,
   },
@@ -291,7 +289,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   secondaryText: {
-    color: Colors.dark.text,
     fontSize: 15,
   },
   ghostBtn: {
@@ -301,10 +298,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
   },
-  ghostBtnText: {
-    color: Colors.dark.textSecondary,
-    fontFamily: "Nunito_700Bold",
-  },
+  ghostBtnText: { fontFamily: "Nunito_700Bold" },
   stepLine: {
     borderWidth: 1,
     borderRadius: 12,

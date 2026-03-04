@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { LayoutChangeEvent, StyleSheet, View } from "react-native";
-import Colors from "@/constants/colors";
+import { useAppTheme } from "@/lib/theme-context";
 
 type SleepAidSliderProps = {
   value: number;
@@ -10,6 +10,7 @@ type SleepAidSliderProps = {
 };
 
 export function SleepAidSlider({ value, min = 0, max = 1, onChange }: SleepAidSliderProps) {
+  const { theme } = useAppTheme();
   const [trackWidth, setTrackWidth] = useState(1);
 
   const progress = useMemo(() => {
@@ -29,15 +30,15 @@ export function SleepAidSlider({ value, min = 0, max = 1, onChange }: SleepAidSl
 
   return (
     <View
-      style={styles.track}
+      style={[styles.track, { backgroundColor: theme.border }]}
       onLayout={handleLayout}
       onStartShouldSetResponder={() => true}
       onMoveShouldSetResponder={() => true}
       onResponderGrant={(event) => updateFromX(event.nativeEvent.locationX)}
       onResponderMove={(event) => updateFromX(event.nativeEvent.locationX)}
     >
-      <View style={[styles.fill, { width: `${progress * 100}%` }]} />
-      <View style={[styles.thumb, { left: `${progress * 100}%` }]} />
+      <View style={[styles.fill, { width: `${progress * 100}%`, backgroundColor: theme.primary }]} />
+      <View style={[styles.thumb, { left: `${progress * 100}%`, backgroundColor: theme.primaryLight, borderColor: theme.surface }]} />
     </View>
   );
 }
@@ -46,7 +47,6 @@ const styles = StyleSheet.create({
   track: {
     height: 16,
     borderRadius: 10,
-    backgroundColor: "rgba(255,255,255,0.12)",
     justifyContent: "center",
     overflow: "visible",
   },
@@ -55,7 +55,6 @@ const styles = StyleSheet.create({
     left: 0,
     top: 0,
     bottom: 0,
-    backgroundColor: Colors.dark.primary,
     borderRadius: 10,
   },
   thumb: {
@@ -66,7 +65,5 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 12,
     borderWidth: 2,
-    borderColor: "#DDE3FF",
-    backgroundColor: Colors.dark.primaryLight,
   },
 });

@@ -1,11 +1,11 @@
 import React, { useMemo } from "react";
 import {
-  View, Text, StyleSheet, ScrollView, Platform, useColorScheme,
+  View, Text, StyleSheet, ScrollView, Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import Colors from "@/constants/colors";
 import { useSleepLogs } from "@/lib/use-sleep-logs";
+import { useAppTheme } from "@/lib/theme-context";
 import {
   getAverageDurationLast7Days,
   getAverageMood,
@@ -53,9 +53,7 @@ function BarChart({ data, maxValue, color, theme, label }: {
 
 export default function DashboardScreen() {
   const insets = useSafeAreaInsets();
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
-  const theme = isDark ? Colors.dark : Colors.light;
+  const { theme } = useAppTheme();
   const { sleepLogs, isLoading, error } = useSleepLogs();
 
   const webTopInset = Platform.OS === "web" ? 67 : 0;

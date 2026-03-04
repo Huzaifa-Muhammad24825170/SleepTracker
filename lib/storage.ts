@@ -8,7 +8,10 @@ const KEYS = {
   ONBOARDING_DONE: "dreamstreak_onboarding_done",
   CHECKLIST_ITEMS: "dreamstreak_checklist_items",
   MOTION_ENABLED: "dreamstreak_motion_enabled",
+  THEME_MODE: "dreamstreak_theme_mode",
 };
+
+export type ThemeMode = "light" | "dark" | "system";
 
 export interface UserSettings {
   bedtimeHour: number;
@@ -140,6 +143,16 @@ export async function isMotionEnabled(): Promise<boolean> {
 
 export async function setMotionEnabled(enabled: boolean): Promise<void> {
   await AsyncStorage.setItem(KEYS.MOTION_ENABLED, enabled ? "true" : "false");
+}
+
+export async function getThemeMode(): Promise<ThemeMode> {
+  const raw = await AsyncStorage.getItem(KEYS.THEME_MODE);
+  if (raw === "light" || raw === "dark" || raw === "system") return raw;
+  return "system";
+}
+
+export async function saveThemeMode(mode: ThemeMode): Promise<void> {
+  await AsyncStorage.setItem(KEYS.THEME_MODE, mode);
 }
 
 export async function deleteAllData(): Promise<void> {

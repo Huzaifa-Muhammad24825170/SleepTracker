@@ -1,23 +1,21 @@
 import React, { useState } from "react";
 import {
   View, Text, StyleSheet, Pressable, TextInput,
-  useColorScheme, ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
+  ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import * as Haptics from "expo-haptics";
-import Colors from "@/constants/colors";
 import { useAuth } from "@/lib/auth-context";
+import { useAppTheme } from "@/lib/theme-context";
 
 const GENDERS = ["male", "female", "non-binary", "prefer not to say"] as const;
 const ACTIVITY_LEVELS = ["sedentary", "lightly active", "active", "very active"] as const;
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
-  const theme = isDark ? Colors.dark : Colors.light;
+  const { theme } = useAppTheme();
   const { login, register } = useAuth();
 
   const [mode, setMode] = useState<"login" | "signup">("login");

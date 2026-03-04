@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from "react";
 import { useRouter } from "expo-router";
-import { View, Text, StyleSheet, ScrollView, Pressable, Platform, useColorScheme, Linking } from "react-native";
+import { View, Text, StyleSheet, ScrollView, Pressable, Platform, Linking } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import { openHealthConnectSettings } from "react-native-health-connect";
-import Colors from "@/constants/colors";
 import { useAuth } from "@/lib/auth-context";
 import { useSleep } from "@/lib/sleep-context";
+import { useAppTheme } from "@/lib/theme-context";
 import * as Storage from "@/lib/storage";
 import { wearablesApi, type WearableSleepSummary } from "@/lib/api";
 import { queryClient } from "@/lib/query-client";
@@ -41,9 +41,7 @@ function createMockSession(): SleepSession {
 
 export default function HealthKitSyncScreen() {
   const insets = useSafeAreaInsets();
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
-  const theme = isDark ? Colors.dark : Colors.light;
+  const { theme } = useAppTheme();
   const webTopInset = Platform.OS === "web" ? 67 : 0;
   const router = useRouter();
 
@@ -348,4 +346,3 @@ const styles = StyleSheet.create({
   backRow: { flexDirection: "row", alignItems: "center", gap: 4 },
   backText: { fontSize: 15 },
 });
-

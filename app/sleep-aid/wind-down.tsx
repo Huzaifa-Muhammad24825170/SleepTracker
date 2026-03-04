@@ -11,7 +11,6 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import Colors from "@/constants/colors";
 import { useSleep } from "@/lib/sleep-context";
 import { XP_VALUES } from "@/lib/gamification";
 import {
@@ -22,8 +21,10 @@ import {
 import { SleepAidScaffold } from "@/components/sleep-aid/SleepAidScaffold";
 import { SleepAidCard } from "@/components/sleep-aid/SleepAidCard";
 import { SleepAidBody, SleepAidHeading, SleepAidSubheading } from "@/components/sleep-aid/SleepAidText";
+import { useAppTheme } from "@/lib/theme-context";
 
 export default function WindDownScreen() {
+  const { theme, isDark } = useAppTheme();
   const { awardXp } = useSleep();
   const [checkedIds, setCheckedIds] = useState<string[]>([]);
   const progressAnim = useRef(new Animated.Value(0)).current;
@@ -96,10 +97,10 @@ export default function WindDownScreen() {
           Repeating the same night sequence helps your brain associate this moment with sleep.
         </SleepAidBody>
         <View style={styles.progressWrap}>
-          <View style={styles.progressTrack}>
-            <Animated.View style={[styles.progressFill, { width: progressWidth }]} />
+          <View style={[styles.progressTrack, { backgroundColor: theme.border }]}>
+            <Animated.View style={[styles.progressFill, { width: progressWidth, backgroundColor: theme.primary }]} />
           </View>
-          <SleepAidSubheading style={styles.progressText}>{completeCount}/{totalCount} complete</SleepAidSubheading>
+          <SleepAidSubheading style={[styles.progressText, { color: theme.primaryLight }]}>{completeCount}/{totalCount} complete</SleepAidSubheading>
         </View>
       </SleepAidCard>
 
@@ -109,14 +110,21 @@ export default function WindDownScreen() {
           <Pressable
             key={step.id}
             onPress={() => toggleStep(step.id)}
-            style={[styles.stepRow, checked ? styles.stepRowDone : styles.stepRowIdle]}
+            style={[
+              styles.stepRow,
+              checked
+                ? { borderColor: theme.success, backgroundColor: isDark ? "rgba(40, 78, 70, 0.35)" : theme.success + "20" }
+                : { borderColor: theme.cardBorder, backgroundColor: isDark ? "rgba(26, 34, 64, 0.86)" : theme.card },
+            ]}
             accessibilityRole="checkbox"
             accessibilityState={{ checked }}
           >
             <Animated.View
               style={[
                 styles.checkbox,
-                checked ? styles.checkboxChecked : styles.checkboxIdle,
+                checked
+                  ? { borderColor: theme.success, backgroundColor: theme.success }
+                  : { borderColor: theme.border, backgroundColor: "transparent" },
                 {
                   transform: [{ scale: checked ? 1 : 0.94 }],
                 },
@@ -124,14 +132,22 @@ export default function WindDownScreen() {
             >
               {checked ? <Ionicons name="checkmark" size={15} color="#FFFFFF" /> : null}
             </Animated.View>
-            <SleepAidBody style={[styles.stepLabel, checked ? styles.stepLabelDone : undefined]}>{step.label}</SleepAidBody>
+            <SleepAidBody
+              style={[
+                styles.stepLabel,
+                { color: theme.text },
+                checked ? { color: theme.textSecondary, textDecorationLine: "line-through" } : undefined,
+              ]}
+            >
+              {step.label}
+            </SleepAidBody>
           </Pressable>
         );
       })}
 
       <Pressable
         onPress={handleComplete}
-        style={[styles.completeBtn, { backgroundColor: isComplete ? Colors.dark.primary : Colors.dark.border }]}
+        style={[styles.completeBtn, { backgroundColor: isComplete ? theme.primary : theme.border }]}
         accessibilityRole="button"
         accessibilityLabel="Complete wind-down routine"
       >
@@ -146,18 +162,13 @@ const styles = StyleSheet.create({
   progressTrack: {
     height: 8,
     borderRadius: 8,
-    backgroundColor: "rgba(255,255,255,0.12)",
     overflow: "hidden",
   },
   progressFill: {
     height: 8,
     borderRadius: 8,
-    backgroundColor: Colors.dark.primary,
   },
-  progressText: {
-    color: Colors.dark.primaryLight,
-    fontSize: 13,
-  },
+  progressText: { fontSize: 13 },
   stepRow: {
     borderWidth: 1,
     borderRadius: 16,
@@ -167,14 +178,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
   },
-  stepRowIdle: {
-    borderColor: Colors.dark.cardBorder,
-    backgroundColor: "rgba(26, 34, 64, 0.86)",
-  },
-  stepRowDone: {
-    borderColor: Colors.dark.success,
-    backgroundColor: "rgba(40, 78, 70, 0.35)",
-  },
   checkbox: {
     width: 24,
     height: 24,
@@ -183,23 +186,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  checkboxIdle: {
-    borderColor: Colors.dark.border,
-    backgroundColor: "transparent",
-  },
-  checkboxChecked: {
-    borderColor: Colors.dark.success,
-    backgroundColor: Colors.dark.success,
-  },
   stepLabel: {
     flex: 1,
-    color: Colors.dark.text,
     fontFamily: "Nunito_600SemiBold",
     fontSize: 15,
-  },
-  stepLabelDone: {
-    color: Colors.dark.textSecondary,
-    textDecorationLine: "line-through",
   },
   completeBtn: {
     marginTop: 6,

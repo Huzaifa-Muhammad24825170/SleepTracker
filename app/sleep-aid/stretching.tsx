@@ -1,9 +1,9 @@
 import React from "react";
 import { StyleSheet, View } from "react-native";
-import Colors from "@/constants/colors";
 import { SleepAidCard } from "@/components/sleep-aid/SleepAidCard";
 import { SleepAidScaffold } from "@/components/sleep-aid/SleepAidScaffold";
 import { SleepAidBody, SleepAidHeading, SleepAidSubheading } from "@/components/sleep-aid/SleepAidText";
+import { useAppTheme } from "@/lib/theme-context";
 
 const STRETCH_STEPS = [
   {
@@ -29,6 +29,7 @@ const STRETCH_STEPS = [
 ];
 
 export default function StretchingScreen() {
+  const { theme } = useAppTheme();
   return (
     <SleepAidScaffold>
       <SleepAidCard>
@@ -41,8 +42,8 @@ export default function StretchingScreen() {
       {STRETCH_STEPS.map((step, index) => (
         <SleepAidCard key={step.name} style={styles.stepCard}>
           <View style={styles.stepHeader}>
-            <View style={styles.badge}>
-              <SleepAidSubheading style={styles.badgeText}>{index + 1}</SleepAidSubheading>
+            <View style={[styles.badge, { borderColor: theme.primary, backgroundColor: theme.primary + "22" }]}>
+              <SleepAidSubheading style={[styles.badgeText, { color: theme.primaryLight }]}>{index + 1}</SleepAidSubheading>
             </View>
             <SleepAidSubheading>{step.name}</SleepAidSubheading>
           </View>
@@ -68,12 +69,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
-    backgroundColor: "rgba(123, 140, 222, 0.2)",
     borderWidth: 1,
-    borderColor: Colors.dark.primary,
   },
-  badgeText: {
-    color: Colors.dark.primaryLight,
-    fontSize: 14,
-  },
+  badgeText: { fontSize: 14 },
 });

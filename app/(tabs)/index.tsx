@@ -1,17 +1,17 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState } from "react";
 import {
-  View, Text, StyleSheet, Pressable, ScrollView, Platform, useColorScheme, Alert,
+  View, Text, StyleSheet, Pressable, ScrollView, Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
 import Animated, { useAnimatedStyle, useSharedValue, withRepeat, withTiming, withSequence, Easing } from "react-native-reanimated";
-import Colors from "@/constants/colors";
 import { useSleep } from "@/lib/sleep-context";
 import { useAuth } from "@/lib/auth-context";
 import { getCompanionStage, getXPProgress, getXPForNextLevel } from "@/lib/gamification";
 import { getCurrentStreak, getDerivedLevel, getDerivedXp } from "@/lib/sleep-metrics";
+import { useAppTheme } from "@/lib/theme-context";
 
 function pad(n: number) {
   return n.toString().padStart(2, "0");
@@ -75,9 +75,7 @@ function RitualChecklist({ theme, onComplete }: { theme: any; onComplete: (done:
 
 export default function SleepScreen() {
   const insets = useSafeAreaInsets();
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
-  const theme = isDark ? Colors.dark : Colors.light;
+  const { theme } = useAppTheme();
   const { settings, activeSession, sleepLogs, startSleep, onboardingDone, isLoading } = useSleep();
   const { user } = useAuth();
 
@@ -113,7 +111,7 @@ export default function SleepScreen() {
         -1
       );
     }
-  }, [activeSession]);
+  }, [activeSession, glowOpacity, pulseScale]);
 
   useEffect(() => {
     if (!activeSession) return;
@@ -313,6 +311,7 @@ export default function SleepScreen() {
             </View>
           </View>
         )}
+
       </ScrollView>
     </View>
   );
@@ -372,4 +371,3 @@ const styles = StyleSheet.create({
   scheduleLabel: { fontSize: 12 },
   scheduleDivider: { width: 1, height: 32 },
 });
-

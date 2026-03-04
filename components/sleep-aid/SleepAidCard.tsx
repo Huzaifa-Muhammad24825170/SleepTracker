@@ -1,7 +1,7 @@
 import React from "react";
 import { StyleSheet, View, type ViewStyle, type StyleProp } from "react-native";
-import Colors from "@/constants/colors";
-import { SLEEP_AID_CARD_BACKGROUND, SLEEP_AID_CARD_BORDER, SLEEP_AID_CARD_RADIUS } from "@/components/sleep-aid/theme";
+import { SLEEP_AID_CARD_RADIUS } from "@/components/sleep-aid/theme";
+import { useAppTheme } from "@/lib/theme-context";
 
 type SleepAidCardProps = {
   children: React.ReactNode;
@@ -9,18 +9,30 @@ type SleepAidCardProps = {
 };
 
 export function SleepAidCard({ children, style }: SleepAidCardProps) {
-  return <View style={[styles.card, style]}>{children}</View>;
+  const { theme, isDark } = useAppTheme();
+  return (
+    <View
+      style={[
+        styles.card,
+        {
+          borderColor: theme.cardBorder,
+          backgroundColor: isDark ? "rgba(26, 34, 64, 0.88)" : theme.card,
+          shadowColor: theme.background,
+        },
+        style,
+      ]}
+    >
+      {children}
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
   card: {
     borderWidth: 1,
-    borderColor: SLEEP_AID_CARD_BORDER,
     borderRadius: SLEEP_AID_CARD_RADIUS,
-    backgroundColor: SLEEP_AID_CARD_BACKGROUND,
     padding: 18,
     gap: 10,
-    shadowColor: Colors.dark.background,
     shadowOpacity: 0.24,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 8 },

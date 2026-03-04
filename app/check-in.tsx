@@ -1,21 +1,19 @@
 import React, { useState } from "react";
 import {
-  View, Text, StyleSheet, Pressable, ScrollView, TextInput, Platform, useColorScheme, Alert,
+  View, Text, StyleSheet, Pressable, ScrollView, TextInput, Platform, Alert,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import Colors from "@/constants/colors";
 import { useSleep } from "@/lib/sleep-context";
+import { useAppTheme } from "@/lib/theme-context";
 
 const TAGS = ["Caffeine", "Stress", "Exercise", "Alcohol", "Late Meal", "Screen Time"];
 
 export default function CheckInScreen() {
   const insets = useSafeAreaInsets();
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
-  const theme = isDark ? Colors.dark : Colors.light;
+  const { theme } = useAppTheme();
   const { endSleep } = useSleep();
   const params = useLocalSearchParams<{ ritualDone: string; ritualItemsDone: string; ritualTotal: string }>();
 
@@ -25,7 +23,6 @@ export default function CheckInScreen() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [newBadges, setNewBadges] = useState<string[]>([]);
   const [showSuccess, setShowSuccess] = useState(false);
-  const [xpEarned, setXpEarned] = useState(0);
 
   const webTopInset = Platform.OS === "web" ? 67 : 0;
 

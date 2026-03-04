@@ -1,17 +1,18 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Animated, Easing, Pressable, StyleSheet, View } from "react-native";
 import * as Haptics from "expo-haptics";
-import Colors from "@/constants/colors";
 import { getSleepAidState, patchSleepAidState } from "@/lib/sleep-aid-storage";
 import { SleepAidCard } from "@/components/sleep-aid/SleepAidCard";
 import { SleepAidScaffold } from "@/components/sleep-aid/SleepAidScaffold";
 import { SleepAidBody, SleepAidHeading, SleepAidSubheading } from "@/components/sleep-aid/SleepAidText";
+import { useAppTheme } from "@/lib/theme-context";
 
 const DURATION_OPTIONS: (2 | 5 | 10)[] = [2, 5, 10];
 
 type Phase = "Inhale" | "Hold" | "Exhale";
 
 export default function GuidedBreathingScreen() {
+  const { theme } = useAppTheme();
   const [minutes, setMinutes] = useState<2 | 5 | 10>(5);
   const [isRunning, setIsRunning] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(0);
@@ -105,8 +106,8 @@ export default function GuidedBreathingScreen() {
           style={[
             styles.circle,
             {
-              backgroundColor: "rgba(123, 140, 222, 0.16)",
-              borderColor: Colors.dark.primary,
+              backgroundColor: theme.primary + "2A",
+              borderColor: theme.primary,
               transform: [{ scale }],
             },
           ]}
@@ -127,10 +128,10 @@ export default function GuidedBreathingScreen() {
               }}
               style={[
                 styles.segmentBtn,
-                { backgroundColor: minutes === option ? Colors.dark.primary : Colors.dark.surface },
+                { backgroundColor: minutes === option ? theme.primary : theme.surface },
               ]}
             >
-              <SleepAidBody style={[styles.segmentText, { color: minutes === option ? "#FFFFFF" : Colors.dark.textSecondary }]}> 
+              <SleepAidBody style={[styles.segmentText, { color: minutes === option ? "#FFFFFF" : theme.textSecondary }]}> 
                 {option} min
               </SleepAidBody>
             </Pressable>
@@ -139,7 +140,7 @@ export default function GuidedBreathingScreen() {
 
         <Pressable
           onPress={() => (isRunning ? stopExercise() : startExercise())}
-          style={[styles.actionBtn, { backgroundColor: isRunning ? Colors.dark.accent : Colors.dark.primary }]}
+          style={[styles.actionBtn, { backgroundColor: isRunning ? theme.accent : theme.primary }]}
         >
           <SleepAidSubheading style={styles.actionBtnText}>{isRunning ? "Stop Session" : "Start Session"}</SleepAidSubheading>
         </Pressable>

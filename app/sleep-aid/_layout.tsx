@@ -1,18 +1,18 @@
 import React from "react";
 import { Stack } from "expo-router";
-import Colors from "@/constants/colors";
+import { useAppTheme } from "@/lib/theme-context";
 
 export default function SleepAidLayout() {
+  const { theme, isDark } = useAppTheme();
   return (
     <Stack
       screenOptions={{
-        headerStyle: { backgroundColor: Colors.dark.background },
-        headerTintColor: Colors.dark.text,
-        headerTitleStyle: { color: Colors.dark.text, fontFamily: "Nunito_700Bold" },
-        contentStyle: { backgroundColor: Colors.dark.background },
+        headerStyle: { backgroundColor: theme.background },
+        headerTintColor: theme.text,
+        headerTitleStyle: { color: theme.text, fontFamily: "Nunito_700Bold" },
+        contentStyle: { backgroundColor: theme.background },
         animation: "fade_from_bottom",
-        statusBarStyle: "light",
-        statusBarColor: Colors.dark.background,
+        statusBarStyle: isDark ? "light" : "dark",
       }}
     >
       <Stack.Screen name="wind-down" options={{ title: "Wind-down Routine" }} />

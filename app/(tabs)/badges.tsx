@@ -1,11 +1,11 @@
 import React from "react";
 import {
-  View, Text, StyleSheet, ScrollView, Platform, useColorScheme,
+  View, Text, StyleSheet, ScrollView, Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
-import Colors from "@/constants/colors";
 import { useSleepLogs } from "@/lib/use-sleep-logs";
+import { useAppTheme } from "@/lib/theme-context";
 import {
   BADGES,
   getCompanionStage,
@@ -66,9 +66,7 @@ function BadgeItem({ badge, earned, theme }: { badge: typeof BADGES[0]; earned: 
 
 export default function BadgesScreen() {
   const insets = useSafeAreaInsets();
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
-  const theme = isDark ? Colors.dark : Colors.light;
+  const { theme } = useAppTheme();
   const { sleepLogs, isLoading, error } = useSleepLogs();
 
   const webTopInset = Platform.OS === "web" ? 67 : 0;

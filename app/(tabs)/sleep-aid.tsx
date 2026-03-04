@@ -3,13 +3,13 @@ import { View, StyleSheet, Pressable, Alert } from "react-native";
 import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import Colors from "@/constants/colors";
 import { useSleep } from "@/lib/sleep-context";
 import { getSleepAidState, patchSleepAidState } from "@/lib/sleep-aid-storage";
 import { scheduleSleepAidReminder, cancelSleepAidReminder } from "@/lib/sleep-aid-reminders";
 import { SleepAidCard } from "@/components/sleep-aid/SleepAidCard";
 import { SleepAidScaffold } from "@/components/sleep-aid/SleepAidScaffold";
 import { SleepAidBody, SleepAidHeading, SleepAidSubheading } from "@/components/sleep-aid/SleepAidText";
+import { useAppTheme } from "@/lib/theme-context";
 
 function formatTime(hour: number, minute: number): string {
   const ampm = hour >= 12 ? "PM" : "AM";
@@ -51,6 +51,7 @@ const MENU_ITEMS = [
 ];
 
 export default function SleepAidHubScreen() {
+  const { theme, isDark } = useAppTheme();
   const { settings } = useSleep();
   const [reminderEnabled, setReminderEnabled] = useState(false);
 
@@ -103,7 +104,7 @@ export default function SleepAidHubScreen() {
           </SleepAidBody>
           <Pressable
             onPress={handleReminderToggle}
-            style={[styles.primaryBtn, { backgroundColor: reminderEnabled ? Colors.dark.accent : Colors.dark.primary }]}
+            style={[styles.primaryBtn, { backgroundColor: reminderEnabled ? theme.accent : theme.primary }]}
             accessibilityRole="button"
             accessibilityLabel="Toggle bedtime reminder"
           >
@@ -118,10 +119,24 @@ export default function SleepAidHubScreen() {
         <Pressable
           key={item.route}
           onPress={() => router.push(item.route)}
-          style={styles.menuItem}
+          style={[
+            styles.menuItem,
+            {
+              borderColor: theme.cardBorder,
+              backgroundColor: isDark ? "rgba(26, 34, 64, 0.86)" : theme.card,
+            },
+          ]}
         >
-          <View style={styles.iconWrap}>
-            <Ionicons name={item.icon} size={22} color={Colors.dark.primaryLight} />
+          <View
+            style={[
+              styles.iconWrap,
+              {
+                borderColor: theme.primary + "66",
+                backgroundColor: theme.primary + "20",
+              },
+            ]}
+          >
+            <Ionicons name={item.icon} size={22} color={theme.primaryLight} />
           </View>
           <View style={styles.menuTextCol}>
             <SleepAidSubheading style={styles.menuTitle}>{item.title}</SleepAidSubheading>
@@ -138,9 +153,7 @@ const styles = StyleSheet.create({
   primaryBtnText: { color: "#fff", fontSize: 14.5 },
   menuItem: {
     borderWidth: 1,
-    borderColor: Colors.dark.cardBorder,
     borderRadius: 16,
-    backgroundColor: "rgba(26, 34, 64, 0.86)",
     paddingVertical: 14,
     paddingHorizontal: 14,
     flexDirection: "row",
@@ -153,9 +166,7 @@ const styles = StyleSheet.create({
     borderRadius: 21,
     justifyContent: "center",
     alignItems: "center",
-    backgroundColor: "rgba(123, 140, 222, 0.14)",
     borderWidth: 1,
-    borderColor: "rgba(123, 140, 222, 0.36)",
   },
   menuTextCol: { flex: 1, gap: 3 },
   menuTitle: { fontSize: 15.5 },

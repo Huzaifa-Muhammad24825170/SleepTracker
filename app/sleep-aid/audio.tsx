@@ -3,13 +3,13 @@ import { ActivityIndicator, Pressable, StyleSheet, Switch, View } from "react-na
 import type { AVPlaybackSource } from "expo-av";
 import * as Haptics from "expo-haptics";
 import { Ionicons } from "@expo/vector-icons";
-import Colors from "@/constants/colors";
 import { SleepAidCard } from "@/components/sleep-aid/SleepAidCard";
 import { SleepAidScaffold } from "@/components/sleep-aid/SleepAidScaffold";
 import { SleepAidSlider } from "@/components/sleep-aid/SleepAidSlider";
 import { SleepAidBody, SleepAidHeading, SleepAidSubheading } from "@/components/sleep-aid/SleepAidText";
 import { SleepAidAudioController, type SleepAidAudioState } from "@/lib/sleep-aid-audio-controller";
 import { getSleepAidState, patchSleepAidState } from "@/lib/sleep-aid-storage";
+import { useAppTheme } from "@/lib/theme-context";
 
 type SoundOption = {
   id: string;
@@ -68,6 +68,7 @@ const INITIAL_CONTROLLER_STATE: SleepAidAudioState = {
 };
 
 export default function SleepAidAudioScreen() {
+  const { theme, isDark } = useAppTheme();
   const [selectedSoundId, setSelectedSoundId] = useState<string>("soft_rain");
   const [timerMinutes, setTimerMinutes] = useState<15 | 30 | 45 | 60>(30);
   const [volume, setVolume] = useState(0.7);
@@ -194,8 +195,8 @@ export default function SleepAidAudioScreen() {
               style={[
                 styles.optionBtn,
                 {
-                  borderColor: selected ? Colors.dark.primary : Colors.dark.border,
-                  backgroundColor: selected ? "rgba(123,140,222,0.18)" : "rgba(255,255,255,0.02)",
+                  borderColor: selected ? theme.primary : theme.border,
+                  backgroundColor: selected ? theme.primary + "2E" : isDark ? "rgba(255,255,255,0.02)" : theme.surface,
                 },
               ]}
             >
@@ -221,9 +222,9 @@ export default function SleepAidAudioScreen() {
                   await controllerRef.current?.resetTimer(minutes * 60);
                 }
               }}
-              style={[styles.segmentBtn, { backgroundColor: timerMinutes === minutes ? Colors.dark.primary : Colors.dark.surface }]}
+              style={[styles.segmentBtn, { backgroundColor: timerMinutes === minutes ? theme.primary : theme.surface }]}
             >
-              <SleepAidBody style={[styles.segmentText, { color: timerMinutes === minutes ? "#FFFFFF" : Colors.dark.textSecondary }]}> 
+              <SleepAidBody style={[styles.segmentText, { color: timerMinutes === minutes ? "#FFFFFF" : theme.textSecondary }]}> 
                 {minutes} min
               </SleepAidBody>
             </Pressable>
@@ -234,8 +235,8 @@ export default function SleepAidAudioScreen() {
           <SleepAidSubheading>Safe max volume</SleepAidSubheading>
           <Switch
             value={safeMaxEnabled}
-            thumbColor={safeMaxEnabled ? Colors.dark.primary : "#FFFFFF"}
-            trackColor={{ false: Colors.dark.border, true: "rgba(123,140,222,0.45)" }}
+            thumbColor={safeMaxEnabled ? theme.primary : "#FFFFFF"}
+            trackColor={{ false: theme.border, true: theme.primary + "73" }}
             onValueChange={async (value) => {
               setSafeMaxEnabled(value);
               await saveSettings({ soundSafeMaxEnabled: value });
@@ -256,15 +257,15 @@ export default function SleepAidAudioScreen() {
       </SleepAidCard>
 
       {audioState.error ? (
-        <SleepAidCard style={styles.errorCard}>
-          <SleepAidSubheading style={styles.errorText}>{audioState.error}</SleepAidSubheading>
+        <SleepAidCard style={[styles.errorCard, { borderColor: theme.error }]}>
+          <SleepAidSubheading style={[styles.errorText, { color: theme.error }]}>{audioState.error}</SleepAidSubheading>
         </SleepAidCard>
       ) : null}
 
       <SleepAidCard style={styles.playerCard}>
         <View style={styles.nowPlayingHeader}>
           <View>
-            <SleepAidBody style={styles.nowPlayingLabel}>Now playing</SleepAidBody>
+            <SleepAidBody style={[styles.nowPlayingLabel, { color: theme.primaryLight }]}>Now playing</SleepAidBody>
             <SleepAidSubheading>{selectedSound.name}</SleepAidSubheading>
           </View>
           <SleepAidBody>
@@ -274,7 +275,7 @@ export default function SleepAidAudioScreen() {
 
         <View style={styles.playerActions}>
           {audioState.isLoading ? (
-            <ActivityIndicator color={Colors.dark.primary} />
+            <ActivityIndicator color={theme.primary} />
           ) : (
             <Pressable
               onPress={() => {
@@ -285,7 +286,7 @@ export default function SleepAidAudioScreen() {
 
                 pauseOrResume().catch(() => undefined);
               }}
-              style={[styles.roundButton, { backgroundColor: Colors.dark.primary }]}
+              style={[styles.roundButton, { backgroundColor: theme.primary }]}
             >
               <Ionicons name={!sessionActive || !audioState.isPlaying ? "play" : "pause"} size={20} color="#FFFFFF" />
             </Pressable>
@@ -293,9 +294,9 @@ export default function SleepAidAudioScreen() {
 
           <Pressable
             onPress={() => stopPlayback().catch(() => undefined)}
-            style={[styles.roundButton, { backgroundColor: Colors.dark.surfaceElevated }]}
+            style={[styles.roundButton, { backgroundColor: theme.surfaceElevated }]}
           >
-            <Ionicons name="stop" size={20} color={Colors.dark.text} />
+            <Ionicons name="stop" size={20} color={theme.text} />
           </Pressable>
         </View>
       </SleepAidCard>
@@ -334,11 +335,8 @@ const styles = StyleSheet.create({
   },
   errorCard: {
     backgroundColor: "rgba(232,93,117,0.12)",
-    borderColor: Colors.dark.error,
   },
-  errorText: {
-    color: Colors.dark.error,
-  },
+  errorText: {},
   playerCard: {
     marginBottom: 6,
   },
@@ -351,7 +349,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     textTransform: "uppercase",
     letterSpacing: 0.9,
-    color: Colors.dark.primaryLight,
   },
   playerActions: {
     marginTop: 2,

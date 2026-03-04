@@ -11,8 +11,8 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
-import Colors from "@/constants/colors";
-import { SLEEP_AID_GRADIENT } from "@/components/sleep-aid/theme";
+import { getSleepAidGradient } from "@/components/sleep-aid/theme";
+import { useAppTheme } from "@/lib/theme-context";
 
 type SleepAidScaffoldProps = {
   children: React.ReactNode;
@@ -21,7 +21,9 @@ type SleepAidScaffoldProps = {
 };
 
 export function SleepAidScaffold({ children, scroll = true, contentContainerStyle }: SleepAidScaffoldProps) {
+  const { theme, isDark } = useAppTheme();
   const fade = useRef(new Animated.Value(0)).current;
+  const gradient = getSleepAidGradient(isDark, theme.background);
 
   useEffect(() => {
     Animated.timing(fade, {
@@ -49,11 +51,11 @@ export function SleepAidScaffold({ children, scroll = true, contentContainerStyl
   }, [children, scroll, contentContainerStyle]);
 
   return (
-    <View style={styles.root}>
-      <StatusBar style="light" />
-      <View style={styles.topGuard} />
-      <LinearGradient colors={SLEEP_AID_GRADIENT} style={styles.background} />
-      <SafeAreaView style={styles.safeArea}>
+    <View style={[styles.root, { backgroundColor: theme.background }]}>
+      <StatusBar style={isDark ? "light" : "dark"} />
+      <View style={[styles.topGuard, { backgroundColor: gradient[0] }]} />
+      <LinearGradient colors={gradient} style={styles.background} />
+      <SafeAreaView style={[styles.safeArea, { backgroundColor: "transparent" }]}>
         <Animated.View style={[styles.animatedLayer, { opacity: fade }]}>{body}</Animated.View>
       </SafeAreaView>
     </View>
@@ -63,13 +65,11 @@ export function SleepAidScaffold({ children, scroll = true, contentContainerStyl
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: Colors.dark.background,
   },
   topGuard: {
     ...StyleSheet.absoluteFillObject,
     bottom: undefined,
     height: Platform.OS === "android" ? 64 : 88,
-    backgroundColor: "#070B1A",
   },
   background: {
     ...StyleSheet.absoluteFillObject,

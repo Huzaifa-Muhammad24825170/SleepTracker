@@ -1,13 +1,13 @@
 import React, { useState } from "react";
 import {
-  View, Text, StyleSheet, Pressable, ScrollView, Platform, useColorScheme,
+  View, Text, StyleSheet, Pressable, ScrollView, Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import Colors from "@/constants/colors";
 import { useSleep } from "@/lib/sleep-context";
+import { useAppTheme } from "@/lib/theme-context";
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = [0, 15, 30, 45];
@@ -25,9 +25,7 @@ function formatTime(h: number, m: number) {
 
 export default function OnboardingScreen() {
   const insets = useSafeAreaInsets();
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
-  const theme = isDark ? Colors.dark : Colors.light;
+  const { theme } = useAppTheme();
   const { completeOnboarding } = useSleep();
 
   const [step, setStep] = useState(0);

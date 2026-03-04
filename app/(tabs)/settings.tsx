@@ -1,14 +1,14 @@
 import React, { useState, useEffect } from "react";
 import {
-  View, Text, StyleSheet, ScrollView, Pressable, Switch, Alert, Platform, useColorScheme,
+  View, Text, StyleSheet, ScrollView, Pressable, Switch, Alert, Platform,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import Colors from "@/constants/colors";
 import { useSleep } from "@/lib/sleep-context";
 import { useAuth } from "@/lib/auth-context";
 import { router, type Href } from "expo-router";
+import { useAppTheme } from "@/lib/theme-context";
 
 function pad(n: number) {
   return n.toString().padStart(2, "0");
@@ -54,9 +54,7 @@ function TimePicker({ label, hour, minute, onChangeHour, onChangeMinute, color, 
 
 export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
-  const theme = isDark ? Colors.dark : Colors.light;
+  const { theme, mode, setMode } = useAppTheme();
   const {
     settings, updateSettings, motionEnabled, toggleMotion,
     checklistItems, updateChecklistItems, deleteAllData, sleepLogs,
@@ -162,16 +160,16 @@ export default function SettingsScreen() {
               {`\u2022 Sleep start and end timestamps\n\u2022 Your sleep quality rating (1-5)\n\u2022 Optional tags (caffeine, stress, etc.)\n\u2022 Night ritual checklist completion\n\u2022 Motion count during sleep (if enabled)\n\u2022 Gamification progress (XP, streaks, badges)`}
             </Text>
             <Text style={[styles.privacyHeading, { color: theme.text, fontFamily: "Nunito_700Bold", marginTop: 20 }]}>
-              Where It's Stored
+              Where It&apos;s Stored
             </Text>
             <Text style={[styles.privacyBody, { color: theme.textSecondary, fontFamily: "Nunito_400Regular" }]}>
-              All data is stored locally on your device only. Nothing is ever uploaded to any server or cloud service. We follow data minimisation principles - we only collect what's needed for the app to function.
+              All data is stored locally on your device only. Nothing is ever uploaded to any server or cloud service. We follow data minimisation principles - we only collect what&apos;s needed for the app to function.
             </Text>
             <Text style={[styles.privacyHeading, { color: theme.text, fontFamily: "Nunito_700Bold", marginTop: 20 }]}>
               Your Rights
             </Text>
             <Text style={[styles.privacyBody, { color: theme.textSecondary, fontFamily: "Nunito_400Regular" }]}>
-              You can delete all your data at any time using the "Delete All Data" button in settings. This permanently removes all sleep logs, settings, and progress from your device.
+              You can delete all your data at any time using the &quot;Delete All Data&quot; button in settings. This permanently removes all sleep logs, settings, and progress from your device.
             </Text>
             <Text style={[styles.privacyHeading, { color: theme.text, fontFamily: "Nunito_700Bold", marginTop: 20 }]}>
               Motion Tracking
@@ -294,6 +292,36 @@ export default function SettingsScreen() {
             <Text style={[styles.menuLabel, { color: theme.error, fontFamily: "Nunito_600SemiBold" }]}>Delete All Data</Text>
             <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
           </Pressable>
+        </View>
+
+        <Text style={[styles.sectionHeader, { color: theme.textSecondary, fontFamily: "Nunito_600SemiBold" }]}>
+          Appearance
+        </Text>
+        <View style={[styles.card, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+          {[
+            { id: "light", label: "Light", icon: "sunny-outline" },
+            { id: "dark", label: "Dark", icon: "moon-outline" },
+            { id: "system", label: "System", icon: "phone-portrait-outline" },
+          ].map((option) => {
+            const selected = mode === option.id;
+            return (
+              <Pressable
+                key={option.id}
+                onPress={() => setMode(option.id as "light" | "dark" | "system")}
+                style={styles.menuRow}
+              >
+                <Ionicons name={option.icon as any} size={20} color={selected ? theme.primary : theme.textMuted} />
+                <Text style={[styles.menuLabel, { color: selected ? theme.primary : theme.text, fontFamily: "Nunito_600SemiBold" }]}>
+                  {option.label}
+                </Text>
+                <Ionicons
+                  name={selected ? "checkmark-circle" : "ellipse-outline"}
+                  size={18}
+                  color={selected ? theme.primary : theme.textMuted}
+                />
+              </Pressable>
+            );
+          })}
         </View>
         <Text style={[styles.sectionHeader, { color: theme.textSecondary, fontFamily: "Nunito_600SemiBold" }]}>
           Account
