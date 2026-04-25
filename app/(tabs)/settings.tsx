@@ -1,14 +1,18 @@
 import React, { useState, useEffect } from "react";
 import {
-  View, Text, StyleSheet, ScrollView, Pressable, Switch, Alert, Platform,
+  View, Text, StyleSheet, ScrollView, Pressable, Switch, Alert, Platform, ActivityIndicator, Modal,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import * as FileSystem from "expo-file-system/legacy";
+import * as Sharing from "expo-sharing";
 import { useSleep } from "@/lib/sleep-context";
 import { useAuth } from "@/lib/auth-context";
 import { router, type Href } from "expo-router";
 import { useAppTheme } from "@/lib/theme-context";
+import { useSleepLogs } from "@/lib/use-sleep-logs";
+import { buildSleepLogsCsv, getSleepLogsCsvFilename } from "@/lib/sleep-export";
 
 function pad(n: number) {
   return n.toString().padStart(2, "0");
@@ -57,9 +61,10 @@ export default function SettingsScreen() {
   const { theme, mode, setMode } = useAppTheme();
   const {
     settings, updateSettings, motionEnabled, toggleMotion,
-    checklistItems, updateChecklistItems, deleteAllData, sleepLogs,
+    checklistItems, updateChecklistItems, deleteAllData,
   } = useSleep();
   const { logout, user } = useAuth();
+  const { sleepLogs, isLoading: isSleepLogsLoading } = useSleepLogs();
 
   const handleLogout = async () => {
     await logout();
@@ -72,6 +77,10 @@ export default function SettingsScreen() {
   const [wakeM, setWakeM] = useState(settings?.wakeMinute ?? 0);
   const [reminder, setReminder] = useState(settings?.reminderMinutes ?? 30);
   const [showPrivacy, setShowPrivacy] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
+  const [isDeletingAll, setIsDeletingAll] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteFeedback, setDeleteFeedback] = useState<null | { tone: "success" | "error"; message: string }>(null);
 
   const webTopInset = Platform.OS === "web" ? 67 : 0;
   const healthKitRoute = "/healthkit-sync" as Href;
@@ -83,7 +92,14 @@ export default function SettingsScreen() {
       setWakeH(settings.wakeHour);
       setWakeM(settings.wakeMinute);
       setReminder(settings.reminderMinutes);
+      return;
     }
+
+    setBedH(22);
+    setBedM(30);
+    setWakeH(7);
+    setWakeM(0);
+    setReminder(30);
   }, [settings]);
 
   const handleSaveSchedule = async () => {
@@ -98,22 +114,31 @@ export default function SettingsScreen() {
     Alert.alert("Saved", "Your schedule has been updated.");
   };
 
+  const performDeleteAll = async () => {
+    try {
+      setIsDeletingAll(true);
+      setDeleteFeedback(null);
+      await deleteAllData();
+      setShowDeleteConfirm(false);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      setDeleteFeedback({
+        tone: "success",
+        message: "All saved sleep data has been permanently removed from this device.",
+      });
+    } catch {
+      setDeleteFeedback({
+        tone: "error",
+        message: "We couldn't clear your saved sleep data. Please try again.",
+      });
+    } finally {
+      setIsDeletingAll(false);
+    }
+  };
+
   const handleDeleteAll = () => {
-    Alert.alert(
-      "Delete All Data",
-      "This will permanently remove all your sleep logs, settings, badges, and progress. This cannot be undone.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Delete Everything",
-          style: "destructive",
-          onPress: async () => {
-            await deleteAllData();
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-          },
-        },
-      ]
-    );
+    if (sleepLogs.length === 0 || isDeletingAll || isSleepLogsLoading) return;
+    setDeleteFeedback(null);
+    setShowDeleteConfirm(true);
   };
 
   const toggleChecklistItem = async (id: string) => {
@@ -123,19 +148,60 @@ export default function SettingsScreen() {
     await updateChecklistItems(updated);
   };
 
-  const handleExportCSV = () => {
+  const handleExportCSV = async () => {
+    if (isSleepLogsLoading || isExporting) return;
+
     if (sleepLogs.length === 0) {
       Alert.alert("No Data", "No sleep logs to export.");
       return;
     }
-    const header = "Date,Start Time,End Time,Duration (min),Rating,Consistency,Tags,Note\n";
-    const rows = sleepLogs.map((l) => {
-      const start = new Date(l.startTime).toISOString();
-      const end = new Date(l.endTime).toISOString();
-      return `${l.date},${start},${end},${l.durationMinutes},${l.rating},${l.consistencyScore},"${l.tags.join(";")}","${l.note}"`;
-    }).join("\n");
-    const csv = header + rows;
-    Alert.alert("CSV Export", `Your ${sleepLogs.length} sleep logs are ready.\n\n${csv.substring(0, 200)}...`);
+
+    try {
+      setIsExporting(true);
+      const csv = buildSleepLogsCsv(sleepLogs);
+      const filename = getSleepLogsCsvFilename();
+
+      if (Platform.OS === "web" && typeof document !== "undefined") {
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        Alert.alert("CSV Exported", `${sleepLogs.length} sleep records were downloaded as ${filename}.`);
+        return;
+      }
+
+      const directory = FileSystem.documentDirectory ?? FileSystem.cacheDirectory;
+      if (!directory) {
+        Alert.alert("Export Unavailable", "We couldn't access a writable location for the CSV file on this device.");
+        return;
+      }
+
+      const fileUri = `${directory}${filename}`;
+      await FileSystem.writeAsStringAsync(fileUri, csv, {
+        encoding: FileSystem.EncodingType.UTF8,
+      });
+
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(fileUri, {
+          mimeType: "text/csv",
+          UTI: "public.comma-separated-values-text",
+          dialogTitle: "Export sleep records",
+        });
+        Alert.alert("CSV Exported", `${sleepLogs.length} sleep records were prepared as ${filename}.`);
+        return;
+      }
+
+      Alert.alert("CSV Saved", `Your CSV file was saved to ${fileUri}.`);
+    } catch {
+      Alert.alert("Export Failed", "We couldn't export your CSV file. Please try again.");
+    } finally {
+      setIsExporting(false);
+    }
   };
 
   if (showPrivacy) {
@@ -153,6 +219,17 @@ export default function SettingsScreen() {
             Privacy & Data
           </Text>
           <View style={[styles.privacyCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+            <View style={[styles.dataSummaryRow, { backgroundColor: theme.surface }]}>
+              <View style={styles.dataSummaryCopy}>
+                <Text style={[styles.dataSummaryLabel, { color: theme.textSecondary, fontFamily: "Nunito_600SemiBold" }]}>
+                  Saved sleep records
+                </Text>
+                <Text style={[styles.dataSummaryValue, { color: theme.text, fontFamily: "Nunito_800ExtraBold" }]}>
+                  {isSleepLogsLoading ? "Loading..." : sleepLogs.length}
+                </Text>
+              </View>
+              <Ionicons name="lock-closed-outline" size={22} color={theme.primary} />
+            </View>
             <Text style={[styles.privacyHeading, { color: theme.text, fontFamily: "Nunito_700Bold" }]}>
               What We Collect
             </Text>
@@ -177,6 +254,81 @@ export default function SettingsScreen() {
             <Text style={[styles.privacyBody, { color: theme.textSecondary, fontFamily: "Nunito_400Regular" }]}>
               When enabled, the accelerometer samples movement every 5 seconds during sleep. Only a count of movements is stored - no raw sensor data is kept. This helps estimate sleep quality without requiring a wearable. You can disable this anytime.
             </Text>
+            <View style={styles.privacyActions}>
+              <Pressable
+                onPress={handleExportCSV}
+                disabled={isExporting || isSleepLogsLoading || sleepLogs.length === 0}
+                style={[
+                  styles.privacyActionBtn,
+                  {
+                    backgroundColor: sleepLogs.length === 0 ? theme.border : theme.primary,
+                    opacity: isExporting || isSleepLogsLoading ? 0.7 : 1,
+                  },
+                ]}
+              >
+                {isExporting ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <>
+                    <Ionicons name="download-outline" size={18} color="#fff" />
+                    <Text style={[styles.privacyActionBtnText, { fontFamily: "Nunito_700Bold" }]}>Export CSV</Text>
+                  </>
+                )}
+              </Pressable>
+              <Pressable
+                onPress={handleDeleteAll}
+                disabled={isDeletingAll || isSleepLogsLoading || sleepLogs.length === 0}
+                style={[
+                  styles.privacyActionBtn,
+                  {
+                    backgroundColor: sleepLogs.length === 0 ? theme.border : theme.error,
+                    opacity: isDeletingAll || isSleepLogsLoading ? 0.7 : 1,
+                  },
+                ]}
+              >
+                {isDeletingAll ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <>
+                    <Ionicons name="trash-outline" size={18} color="#fff" />
+                    <Text style={[styles.privacyActionBtnText, { fontFamily: "Nunito_700Bold" }]}>Delete All Data</Text>
+                  </>
+                )}
+              </Pressable>
+            </View>
+            {deleteFeedback && (
+              <View
+                style={[
+                  styles.feedbackCard,
+                  {
+                    backgroundColor: deleteFeedback.tone === "success" ? theme.success + "18" : theme.error + "18",
+                    borderColor: deleteFeedback.tone === "success" ? theme.success + "45" : theme.error + "45",
+                  },
+                ]}
+              >
+                <Ionicons
+                  name={deleteFeedback.tone === "success" ? "checkmark-circle" : "warning"}
+                  size={18}
+                  color={deleteFeedback.tone === "success" ? theme.success : theme.error}
+                />
+                <Text
+                  style={[
+                    styles.feedbackText,
+                    {
+                      color: deleteFeedback.tone === "success" ? theme.success : theme.error,
+                      fontFamily: "Nunito_600SemiBold",
+                    },
+                  ]}
+                >
+                  {deleteFeedback.message}
+                </Text>
+              </View>
+            )}
+            {!isSleepLogsLoading && sleepLogs.length === 0 && (
+              <Text style={[styles.emptyDataText, { color: theme.textMuted, fontFamily: "Nunito_400Regular" }]}>
+                No sleep records are saved right now, so there&apos;s nothing to export or delete.
+              </Text>
+            )}
           </View>
         </ScrollView>
       </View>
@@ -281,15 +433,27 @@ export default function SettingsScreen() {
             <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
           </Pressable>
           <View style={[styles.divider, { backgroundColor: theme.border }]} />
-          <Pressable onPress={handleExportCSV} style={styles.menuRow}>
+          <Pressable
+            onPress={handleExportCSV}
+            disabled={isExporting || isSleepLogsLoading}
+            style={[styles.menuRow, (isExporting || isSleepLogsLoading) && styles.menuRowDisabled]}
+          >
             <Ionicons name="download-outline" size={20} color={theme.primary} />
-            <Text style={[styles.menuLabel, { color: theme.text, fontFamily: "Nunito_600SemiBold" }]}>Export CSV</Text>
+            <Text style={[styles.menuLabel, { color: theme.text, fontFamily: "Nunito_600SemiBold" }]}>
+              {isExporting ? "Exporting CSV..." : "Export CSV"}
+            </Text>
             <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
           </Pressable>
           <View style={[styles.divider, { backgroundColor: theme.border }]} />
-          <Pressable onPress={handleDeleteAll} style={styles.menuRow}>
+          <Pressable
+            onPress={handleDeleteAll}
+            disabled={isDeletingAll || isSleepLogsLoading}
+            style={[styles.menuRow, (isDeletingAll || isSleepLogsLoading) && styles.menuRowDisabled]}
+          >
             <Ionicons name="trash-outline" size={20} color={theme.error} />
-            <Text style={[styles.menuLabel, { color: theme.error, fontFamily: "Nunito_600SemiBold" }]}>Delete All Data</Text>
+            <Text style={[styles.menuLabel, { color: theme.error, fontFamily: "Nunito_600SemiBold" }]}>
+              {isDeletingAll ? "Deleting Data..." : "Delete All Data"}
+            </Text>
             <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
           </Pressable>
         </View>
@@ -342,6 +506,49 @@ export default function SettingsScreen() {
           </Pressable>
         </View>
       </ScrollView>
+
+      <Modal
+        animationType="fade"
+        transparent
+        visible={showDeleteConfirm}
+        onRequestClose={() => !isDeletingAll && setShowDeleteConfirm(false)}
+      >
+        <View style={styles.modalBackdrop}>
+          <View style={[styles.confirmModalCard, { backgroundColor: theme.card, borderColor: theme.cardBorder }]}>
+            <View style={[styles.confirmIconWrap, { backgroundColor: theme.error + "16" }]}>
+              <Ionicons name="trash-outline" size={22} color={theme.error} />
+            </View>
+            <Text style={[styles.confirmTitle, { color: theme.text, fontFamily: "Nunito_800ExtraBold" }]}>
+              Delete all sleep data?
+            </Text>
+            <Text style={[styles.confirmBody, { color: theme.textSecondary, fontFamily: "Nunito_400Regular" }]}>
+              This permanently removes your saved sleep records, settings, badges, and progress from this device and your synced account.
+            </Text>
+            <View style={styles.confirmActions}>
+              <Pressable
+                onPress={() => setShowDeleteConfirm(false)}
+                disabled={isDeletingAll}
+                style={[styles.confirmSecondaryBtn, { borderColor: theme.border, opacity: isDeletingAll ? 0.6 : 1 }]}
+              >
+                <Text style={[styles.confirmSecondaryText, { color: theme.text, fontFamily: "Nunito_700Bold" }]}>
+                  Cancel
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={performDeleteAll}
+                disabled={isDeletingAll}
+                style={[styles.confirmPrimaryBtn, { backgroundColor: theme.error, opacity: isDeletingAll ? 0.8 : 1 }]}
+              >
+                {isDeletingAll ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text style={[styles.confirmPrimaryText, { fontFamily: "Nunito_700Bold" }]}>Delete Everything</Text>
+                )}
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -375,10 +582,31 @@ const styles = StyleSheet.create({
   motionTitle: { fontSize: 15 },
   motionDesc: { fontSize: 12, lineHeight: 17, marginTop: 4 },
   menuRow: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
+  menuRowDisabled: { opacity: 0.65 },
   menuLabel: { flex: 1, fontSize: 15 },
   backRow: { flexDirection: "row", alignItems: "center", gap: 4, marginBottom: 16 },
   backText: { fontSize: 15 },
   privacyCard: { borderRadius: 16, padding: 20, borderWidth: 1, marginTop: 16 },
   privacyHeading: { fontSize: 16, marginBottom: 8 },
   privacyBody: { fontSize: 14, lineHeight: 21 },
+  dataSummaryRow: { borderRadius: 14, padding: 16, marginBottom: 20, flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  dataSummaryCopy: { gap: 4 },
+  dataSummaryLabel: { fontSize: 13, textTransform: "uppercase" as const },
+  dataSummaryValue: { fontSize: 28 },
+  privacyActions: { gap: 12, marginTop: 24 },
+  privacyActionBtn: { minHeight: 48, borderRadius: 16, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, paddingHorizontal: 16 },
+  privacyActionBtnText: { color: "#fff", fontSize: 15 },
+  feedbackCard: { marginTop: 14, borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12, flexDirection: "row", alignItems: "center", gap: 10 },
+  feedbackText: { flex: 1, fontSize: 13, lineHeight: 18 },
+  emptyDataText: { fontSize: 13, lineHeight: 19, marginTop: 14 },
+  modalBackdrop: { flex: 1, backgroundColor: "rgba(15, 23, 42, 0.38)", alignItems: "center", justifyContent: "center", paddingHorizontal: 24 },
+  confirmModalCard: { width: "100%", maxWidth: 360, borderRadius: 24, borderWidth: 1, padding: 22, alignItems: "center" },
+  confirmIconWrap: { width: 56, height: 56, borderRadius: 28, alignItems: "center", justifyContent: "center", marginBottom: 14 },
+  confirmTitle: { fontSize: 22, textAlign: "center" },
+  confirmBody: { fontSize: 14, lineHeight: 21, textAlign: "center", marginTop: 10 },
+  confirmActions: { width: "100%", flexDirection: "row", gap: 12, marginTop: 22 },
+  confirmSecondaryBtn: { flex: 1, minHeight: 48, borderRadius: 16, borderWidth: 1, alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
+  confirmPrimaryBtn: { flex: 1, minHeight: 48, borderRadius: 16, alignItems: "center", justifyContent: "center", paddingHorizontal: 16 },
+  confirmSecondaryText: { fontSize: 15 },
+  confirmPrimaryText: { color: "#fff", fontSize: 15 },
 });
